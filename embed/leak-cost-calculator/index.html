@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leak Cost Calculator, Parker Water Rates</title><meta name="description" content="Embeddable leak cost calculator using Parker, CO water rates."><meta name="robots" content="noindex,follow"><link rel="canonical" href="https://parkerleakrepairpros.com/embed/leak-cost-calculator/"><link rel="stylesheet" href="/static/css/site.css"></head><body class="embed-body"><main id="main"><div class="tool-box">
+<h2>Calculate your leak cost</h2>
+<div class="tool-field">
+<label for="leak-type">What type of leak?</label>
+<select aria-label="Leak type" data-onchange="updateLeakInputs()" id="leak-type">
+<option value="drip">Dripping faucet (drips per minute)</option>
+<option value="toilet">Running toilet</option>
+<option value="trickle">Steady trickle or stream (gallons per hour)</option>
+<option value="irrigation">Sprinkler or irrigation leak (gallons per hour)</option>
+</select>
+</div>
+<div class="tool-field" id="drip-input">
+<label for="drips-pm">Drips per minute</label>
+<div aria-label="Drip speed presets" class="tool-quick-btns" role="group">
+<button class="tool-quick-btn" data-onclick="setDrips(10)" type="button">Slow (10)</button>
+<button class="tool-quick-btn" data-onclick="setDrips(60)" type="button">Steady (60)</button>
+<button class="tool-quick-btn" data-onclick="setDrips(120)" type="button">Fast (120)</button>
+</div>
+<input aria-label="Drips per minute" id="drips-pm" max="500" min="1" type="number" value="60"/>
+</div>
+<div class="tool-field" hidden="" id="toilet-input">
+<label for="toilet-gpd">Gallons per day (default: 480 gal/day = 8 gal/hr running toilet)</label>
+<input aria-label="Toilet gallons per day" id="toilet-gpd" min="1" type="number" value="480"/>
+</div>
+<div class="tool-field" hidden="" id="trickle-input">
+<label for="trickle-gph">Gallons per hour</label>
+<input aria-label="Gallons per hour" id="trickle-gph" min="0.1" step="0.1" type="number" value="2"/>
+</div>
+<div class="tool-field" hidden="" id="irrigation-input">
+<label for="irr-gph">Gallons per hour (typical sprinkler zone: 60 gal/hr)</label>
+<input aria-label="Irrigation gallons per hour" id="irr-gph" min="1" type="number" value="60"/>
+</div>
+<div class="tool-field">
+<label for="fixture-count">Number of leaking fixtures</label>
+<input aria-label="Number of fixtures" id="fixture-count" max="20" min="1" type="number" value="1"/>
+</div>
+<div class="tool-field">
+<label>Is it currently winter? (December, January, or February)</label>
+<div aria-label="Is it winter" class="tool-toggle" role="group">
+<input checked="" id="cc-no" name="cc-winter" type="radio" value="no"/><label for="cc-no">No</label>
+<input id="cc-yes" name="cc-winter" type="radio" value="yes"/><label for="cc-yes">Yes (Dec, Jan, Feb)</label>
+</div>
+</div>
+<button class="btn btn-call tool-run" data-onclick="runCostCalc()" type="button">Calculate Cost</button>
+<div aria-live="polite" class="tool-result" id="cc-result">
+<div class="tool-result-big" id="cc-monthly"></div>
+<div class="tool-result-sub" id="cc-sub"></div>
+<div id="cc-rows"></div>
+<div id="cc-sewer"></div>
+<div id="cc-equiv"></div>
+<div id="cc-links"></div>
+</div>
+</div><p class="embed-credit">Calculator by <a href="https://parkerleakrepairpros.com/leak-cost-calculator/" target="_blank" rel="noopener">Parker Leak Repair Pros</a>, <a href="tel:+13035523896">(303) 552-3896</a></p></main><script>
+(function(){
+var TIER1=2.72,TIER2=5.31,TIER3=10.95,SEWER=10.68;
+
+function fmt(n,d){return n.toFixed(d||0).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function fd(n){return '$'+fmt(n,2);}
+
+function tieredWater(gpMonth){
+  var t1=Math.min(gpMonth,6000),t2=Math.min(Math.max(gpMonth-6000,0),12000),t3=Math.max(gpMonth-18000,0);
+  return (t1/1000*TIER1)+(t2/1000*TIER2)+(t3/1000*TIER3);
+}
+
+window.setDrips=function(n){document.getElementById('drips-pm').value=n;};
+
+window.updateLeakInputs=function(){
+  var t=document.getElementById('leak-type').value;
+  ['drip','toilet','trickle','irrigation'].forEach(function(id){
+    document.getElementById(id+'-input').hidden=(t!==id);
+  });
+};
+
+window.runCostCalc=function(){
+  var t=document.getElementById('leak-type').value;
+  var count=parseInt(document.getElementById('fixture-count').value)||1;
+  var winter=document.querySelector('input[name="cc-winter"]:checked').value==='yes';
+  var gpd=0;
+  if(t==='drip'){var dpm=parseFloat(document.getElementById('drips-pm').value)||60;gpd=(dpm*60*24)/15140;}
+  else if(t==='toilet'){gpd=parseFloat(document.getElementById('toilet-gpd').value)||480;}
+  else if(t==='trickle'){gpd=(parseFloat(document.getElementById('trickle-gph').value)||2)*24;}
+  else{gpd=(parseFloat(document.getElementById('irr-gph').value)||60)*24;}
+  gpd*=count;
+  var gpm=gpd*30.44,gpy=gpd*365;
+  var isIrr=(t==='irrigation');
+  var wcm=tieredWater(gpm);
+  var wcy=tieredWater(gpy/12)*12;
+  if(isIrr)wcy=wcm*12;
+
+  document.getElementById('cc-monthly').textContent=fd(wcm)+' per month';
+  document.getElementById('cc-sub').textContent=fd(wcy)+' per year on Parker Water rates'+(isIrr?' (PWSD irrigation rate)':'');
+
+  var rows='<div class="tool-result-row"><span class="label">Per day</span><span class="value">'+fmt(gpd,0)+' gal</span></div>'+
+    '<div class="tool-result-row"><span class="label">Per month</span><span class="value">'+fmt(gpm,0)+' gal</span></div>'+
+    '<div class="tool-result-row"><span class="label">Per year</span><span class="value">'+fmt(gpy,0)+' gal</span></div>';
+  if(!isIrr&&gpm>7000)rows+='<div class="tool-result-row"><span class="label">Note</span><span class="value" style="font-size:12px">Pushes into Tier 2+ rates</span></div>';
+  document.getElementById('cc-rows').innerHTML=rows;
+
+  var sewerHtml='';
+  if(!winter){
+    sewerHtml='<div class="tool-alert tool-alert-good">PWSD caps your sewer charge at your winter average, so a leak right now only adds to your water cost, not your sewer bill.</div>';
+  } else {
+    var es=(gpm/1000)*SEWER*12;
+    sewerHtml='<div class="tool-alert tool-alert-warn"><strong>Winter Sewer Trap:</strong> This leak is running in Dec, Jan, or Feb, raising your Winter Average. Estimated extra sewer charges over the next 12 months: <strong>~'+fd(es)+'</strong>, on top of the water cost.</div>';
+  }
+  if(isIrr)sewerHtml+='<div class="tool-alert tool-alert-info" style="font-size:13px">Outdoor irrigation leaks can stack on top of normal summer watering and push your usage into the higher Parker Water tiers, where each 1,000 gallons costs more.</div>';
+  document.getElementById('cc-sewer').innerHTML=sewerHtml;
+
+  var bathtubs=Math.round(gpy/55);
+  document.getElementById('cc-equiv').innerHTML='<p style="font-size:14px;color:#5a4a3a;margin:12px 0">That is about <strong>'+fmt(bathtubs,0)+' bathtubs of water per year</strong> (at 55 gal each).</p>';
+
+  var serviceLinks={
+    drip:'<a href="/services/faucet-leak-detection-and-repair/">Faucet Leak Detection</a> or <a href="/services/toilet-leak-detection-and-repair/">Toilet Leak Detection</a>',
+    toilet:'<a href="/services/toilet-leak-detection-and-repair/">Toilet Leak Detection</a>',
+    trickle:'<a href="/services/pipe-leak-detection-and-repair/">Pipe Leak Detection</a>',
+    irrigation:'<a href="/services/sprinkler-system-leak-detection-and-repair/">Sprinkler System Leak Detection</a> or <a href="/services/irrigation-leak-detection-and-repair/">Irrigation Leak Detection</a>'
+  };
+  document.getElementById('cc-links').innerHTML=
+    '<div style="margin-top:14px;padding:14px;background:#fdfaf5;border-radius:6px;border:1px solid #ead9c5">'+
+    '<p style="margin:0 0 8px;font-size:14px">Relevant service: '+serviceLinks[t]+'</p>'+
+    '<a class="btn-cta btn-cta-accent" href="tel:+13035523896">&#9742; Call (303) 552-3896</a>'+
+    '<p style="margin:8px 0 0;font-size:12px;color:#888">Rates are PWSD 2026 estimates. Verify at <a href="https://www.pwsd.org/DocumentCenter/View/4469/2026-PWSD-Rates-and-Fees-PDF" target="_blank" rel="noopener">pwsd.org</a>.</p>'+
+    '</div>';
+
+  document.getElementById('cc-result').className='tool-result visible';
+  document.getElementById('cc-result').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+})();
+</script><script src="/static/js/site.js" defer></script></body></html>

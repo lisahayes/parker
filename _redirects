@@ -1,3 +1,1 @@
-/water-damage/water-damage-restoration  /water-damage  301
-/fire-damage/fire-damage-restoration  /fire-damage  301
-/mold-removal/mold-removal  /mold-removal  301
+# No redirects. Pages are served from slug/index.html with trailing-slash URLs.

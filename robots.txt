@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /static/img/raw/
+Disallow: /embed/
 
 Sitemap: https://parkerleakrepairpros.com/sitemap.xml
